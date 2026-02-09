@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voy - AI Travel Agent</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            background: #f8f9fa;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .header {
+            padding: 16px 20px;
+            background: white;
+            color: #020B20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .logo {
+            width: 50px;
+            height: auto;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .header-btn {
+            background: none;
+            border: none;
+            color: #1a73e8;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .header-btn:hover {
+            background: #F0F8FF;
+        }
+
+        .header-btn.active {
+            background: #1a73e8;
+            color: white;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+            animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+        }
+
+        .message.agent {
+            align-self: flex-start;
+        }
+
+        .message-bubble {
+            padding: 14px 18px;
+            border-radius: 20px;
+            line-height: 1.5;
+            font-size: 15px;
+        }
+
+        .message.user .message-bubble {
+            background: #E8F4FF;
+            color: #020B20;
+            border-bottom-right-radius: 6px;
+        }
+
+        .message.agent .message-bubble {
+            background: white;
+            color: #1a1a1a;
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .insight-badge {
+            background: #FFF4E6;
+            border-left: 3px solid #FF9800;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .insight-badge strong {
+            color: #FF9800;
+        }
+
+        /* My Trips Page Styles */
+        .trips-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+            background: #f8f9fa;
+        }
+
+        .trips-header {
+            margin-bottom: 24px;
+        }
+
+        .trips-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #020B20;
+            margin-bottom: 8px;
+        }
+
+        .trips-header p {
+            font-size: 15px;
+            color: #666;
+        }
+
+        .trips-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .trip-tab {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: #666;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .trip-tab:hover {
+            color: #1a73e8;
+        }
+
+        .trip-tab.active {
+            color: #1a73e8;
+            border-bottom-color: #1a73e8;
+        }
+
+        .trip-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .trip-card-header {
+            position: relative;
+            height: 180px;
+            overflow: hidden;
+        }
+
+        .trip-card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .trip-status-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #34A853;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .trip-status-badge.upcoming {
+            background: #1a73e8;
+        }
+
+        .trip-status-badge.past {
+            background: #666;
+        }
+
+        .trip-card-content {
+            padding: 20px;
+        }
+
+        .trip-hotel-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: #020B20;
+            margin-bottom: 8px;
+        }
+
+        .trip-location {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 16px;
+        }
+
+        .trip-details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .trip-detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .trip-detail-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .trip-detail-value {
+            font-size: 15px;
+            font-weight: 600;
+            color: #020B20;
+        }
+
+        .trip-divider {
+            height: 1px;
+            background: #f0f0f0;
+            margin: 16px 0;
+        }
+
+        .trip-confirmation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #F0F8FF;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        .trip-confirmation-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .trip-confirmation-number {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .trip-confirmation-code {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a73e8;
+        }
+
+        .trip-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .trip-action-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 10px 16px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            color: #555;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .trip-action-btn:hover {
+            border-color: #1a73e8;
+            color: #1a73e8;
+        }
+
+        .trip-action-btn.primary {
+            background: #1a73e8;
+            color: white;
+            border-color: transparent;
+        }
+
+        .trip-action-btn.primary:hover {
+            background: #1557b0;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #020B20;
+            margin-bottom: 8px;
+        }
+
+        .empty-state-text {
+            font-size: 15px;
+            color: #666;
+            margin-bottom: 24px;
+        }
+
+        .empty-state-btn {
+            padding: 12px 24px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .empty-state-btn:hover {
+            background: #1557b0;
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+        }
+
+        /* Hotel card styles (same as before) */
+        .hotel-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-top: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .hotel-card:hover {
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+            transform: translateY(-2px);
+        }
+
+        .hotel-card-image-container {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            overflow: hidden;
+        }
+
+        .hotel-card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s;
+        }
+
+        .hotel-card:hover .hotel-card-image {
+            transform: scale(1.05);
+        }
+
+        .hotel-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #020B20;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .hotel-savings-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #34A853;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .hotel-card-content {
+            padding: 16px;
+        }
+
+        .hotel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .hotel-name {
+            font-size: 17px;
+            font-weight: 600;
+            color: #020B20;
+            margin-bottom: 4px;
+        }
+
+        .hotel-location {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .hotel-rating {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .star-icon {
+            color: #FF385C;
+        }
+
+        .hotel-price {
+            font-size: 18px;
+            font-weight: 700;
+            color: #020B20;
+            margin-top: 8px;
+        }
+
+        .hotel-price .per-night {
+            font-size: 14px;
+            font-weight: 400;
+            color: #666;
+        }
+
+        .hotel-price .original-price {
+            font-size: 14px;
+            color: #999;
+            text-decoration: line-through;
+            margin-left: 8px;
+        }
+
+        .hotel-features {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .feature-tag {
+            background: #f0f0f0;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            color: #555;
+        }
+
+        .feature-tag.highlight {
+            background: #E8F4FF;
+            color: #1a73e8;
+            font-weight: 600;
+        }
+
+        .hotel-divider {
+            height: 1px;
+            background: #f0f0f0;
+            margin: 12px 0;
+        }
+
+        .why-chosen {
+            background: #F0F8FF;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #555;
+            margin-top: 12px;
+        }
+
+        .why-chosen strong {
+            color: #1a73e8;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .expand-indicator {
+            font-size: 12px;
+            color: #1a73e8;
+            text-align: center;
+            padding: 12px;
+            border-top: 1px solid #f0f0f0;
+            font-weight: 500;
+        }
+
+        .hotel-expanded {
+            background: #fafafa;
+            padding: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .hotel-gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .gallery-image {
+            width: 100%;
+            height: 100px;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+
+        .amenities-section {
+            margin: 16px 0;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #020B20;
+            margin-bottom: 12px;
+        }
+
+        .amenities-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .amenity-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .amenity-icon {
+            font-size: 16px;
+        }
+
+        .room-options {
+            margin-top: 16px;
+        }
+
+        .room-option {
+            background: white;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+            border: 2px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .room-option:hover {
+            border-color: #1a73e8;
+        }
+
+        .room-option.selected {
+            border-color: #1a73e8;
+            background: #F0F8FF;
+        }
+
+        .room-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .room-name {
+            font-weight: 600;
+            font-size: 15px;
+            color: #020B20;
+        }
+
+        .room-price {
+            font-weight: 700;
+            font-size: 18px;
+            color: #020B20;
+        }
+
+        .room-details {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .room-refund-badge {
+            display: inline-block;
+            background: #E8F5E9;
+            color: #2E7D32;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        .room-nonrefund-badge {
+            display: inline-block;
+            background: #FFF4E6;
+            color: #F57C00;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .quick-actions button {
+            padding: 10px 18px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            color: #555;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .quick-actions button:hover {
+            border-color: #1a73e8;
+            color: #1a73e8;
+        }
+
+        .quick-actions button.primary {
+            background: #1a73e8;
+            color: white;
+            border-color: transparent;
+        }
+
+        .quick-actions button.primary:hover {
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+            transform: translateY(-1px);
+            background: #1557b0;
+        }
+
+        .quick-actions button.secondary {
+            background: #f0f0f0;
+            border-color: #e0e0e0;
+            color: #555;
+        }
+
+        .booking-summary {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-top: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        .booking-summary h4 {
+            color: #1a73e8;
+            margin-bottom: 14px;
+            font-size: 16px;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 17px;
+            margin-top: 8px;
+            padding-top: 14px;
+            border-top: 2px solid #1a73e8;
+        }
+
+        .summary-item .label {
+            color: #666;
+        }
+
+        .summary-item .value {
+            color: #020B20;
+            font-weight: 500;
+        }
+
+        .summary-item.editable .value {
+            color: #1a73e8;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .summary-item:last-child .value {
+            color: #020B20;
+            font-weight: 700;
+        }
+
+        .confirmation-details {
+            background: #F0F8FF;
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 10px;
+            font-size: 13px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .payment-info {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-top: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        .payment-info h4 {
+            color: #020B20;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        .payment-methods {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .payment-method {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border: 2px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .payment-method:hover {
+            border-color: #1a73e8;
+        }
+
+        .payment-method.selected {
+            border-color: #1a73e8;
+            background: #F0F8FF;
+        }
+
+        .payment-method-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 28px;
+            background: #1a73e8;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .payment-details {
+            flex: 1;
+        }
+
+        .payment-number {
+            font-size: 14px;
+            font-weight: 600;
+            color: #020B20;
+        }
+
+        .payment-type {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .radio-check {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .payment-method.selected .radio-check {
+            border-color: #1a73e8;
+        }
+
+        .radio-check-inner {
+            width: 10px;
+            height: 10px;
+            background: #1a73e8;
+            border-radius: 50%;
+            display: none;
+        }
+
+        .payment-method.selected .radio-check-inner {
+            display: block;
+        }
+
+        .special-requests {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-top: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        .special-requests h4 {
+            color: #020B20;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        .request-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .request-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .request-option:hover {
+            background: #F0F8FF;
+        }
+
+        .request-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .request-option label {
+            flex: 1;
+            font-size: 14px;
+            color: #555;
+            cursor: pointer;
+        }
+
+        .input-container {
+            padding: 16px 20px 20px;
+            border-top: 1px solid #e0e0e0;
+            background: white;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 24px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrapper input:focus {
+            border-color: #1a73e8;
+        }
+
+        .input-wrapper button {
+            padding: 12px 24px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .input-wrapper button:hover:not(:disabled) {
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+            transform: translateY(-1px);
+            background: #1557b0;
+        }
+
+        .input-wrapper button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 14px 18px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #999;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .success-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #34A853;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .suggestions-list {
+            margin-top: 8px;
+            padding-left: 0;
+        }
+
+        .suggestions-list button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 8px 12px;
+            margin: 4px 0;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #1a73e8;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestions-list button:hover {
+            background: #F0F8FF;
+            border-color: #1a73e8;
+        }
+
+        .view-trip-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 12px;
+            padding: 10px 18px;
+            background: white;
+            border: 2px solid #1a73e8;
+            color: #1a73e8;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .view-trip-link:hover {
+            background: #1a73e8;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Mock hotel data
+        const mockHotels = {
+            "New York": [
+                {
+                    name: "The Bryant Park Hotel",
+                    price: 289,
+                    originalPrice: 349,
+                    location: "Midtown Manhattan - 0.3 mi to Bryant Park",
+                    rating: 4.5,
+                    reviews: 1247,
+                    stars: 4,
+                    mainPhoto: "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=800&h=600&fit=crop",
+                    photos: [
+                        "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=400&h=300&fit=crop",
+                        "https://images.unsplash.com/photo-1595576508898-0ad5c879a061?w=400&h=300&fit=crop",
+                        "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&h=300&fit=crop"
+                    ],
+                    amenities: [
+                        { icon: "📶", name: "Free WiFi" },
+                        { icon: "💪", name: "Gym" },
+                        { icon: "💼", name: "Business Center" },
+                        { icon: "🥗", name: "Vegan Restaurant" },
+                        { icon: "🔔", name: "24hr Concierge" },
+                        { icon: "🍽️", name: "Room Service" }
+                    ],
+                    cancellation: "Free cancellation until 24 hours before check-in",
+                    whyChosen: "Perfect for business travelers. Downtown location near transit hubs, on-site vegan restaurant, and flexible cancellation policy.",
+                    rooms: [
+                        { 
+                            name: "Standard King", 
+                            price: 289, 
+                            details: "King bed • 300 sq ft • City view • Free WiFi",
+                            refundable: true,
+                            cancellation: "Free cancellation until 24 hours before"
+                        },
+                        { 
+                            name: "Standard King - Non-refundable", 
+                            price: 239, 
+                            details: "King bed • 300 sq ft • City view • Free WiFi",
+                            refundable: false,
+                            cancellation: "Non-refundable • Save $50"
+                        },
+                        { 
+                            name: "Deluxe King", 
+                            price: 349, 
+                            details: "King bed • 400 sq ft • Park view • Free WiFi • Mini bar",
+                            refundable: true,
+                            cancellation: "Free cancellation until 24 hours before"
+                        }
+                    ]
+                },
+                {
+                    name: "Moxy Times Square",
+                    price: 245,
+                    originalPrice: 295,
+                    location: "Times Square - Heart of Midtown",
+                    rating: 4.3,
+                    reviews: 892,
+                    stars: 4,
+                    mainPhoto: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&h=600&fit=crop",
+                    photos: [
+                        "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=400&h=300&fit=crop",
+                        "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=400&h=300&fit=crop",
+                        "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=400&h=300&fit=crop"
+                    ],
+                    amenities: [
+                        { icon: "📶", name: "Free WiFi" },
+                        { icon: "🍸", name: "Rooftop Bar" },
+                        { icon: "🔔", name: "24/7 Concierge" },
+                        { icon: "🥗", name: "Vegan Options" },
+                        { icon: "💻", name: "Co-working Space" },
+                        { icon: "🎮", name: "Entertainment" }
+                    ],
+                    cancellation: "Free cancellation until 48 hours before check-in",
+                    whyChosen: "Excellent central location for meetings. Multiple vegan dining options nearby, modern business amenities, and great flexibility.",
+                    rooms: [
+                        { 
+                            name: "Standard Queen", 
+                            price: 245, 
+                            details: "Queen bed • 180 sq ft • City view • Free WiFi",
+                            refundable: true,
+                            cancellation: "Free cancellation until 48 hours before"
+                        },
+                        { 
+                            name: "Standard Queen - Non-refundable", 
+                            price: 195, 
+                            details: "Queen bed • 180 sq ft • City view • Free WiFi",
+                            refundable: false,
+                            cancellation: "Non-refundable • Save $50"
+                        },
+                        { 
+                            name: "Standard King", 
+                            price: 275, 
+                            details: "King bed • 200 sq ft • Times Square view • Free WiFi",
+                            refundable: true,
+                            cancellation: "Free cancellation until 48 hours before"
+                        }
+                    ]
+                },
+                {
+                    name: "citizenM New York Times Square",
+                    price: 312,
+                    originalPrice: null,
+                    location: "Times Square - 0.2 mi to Penn Station",
+                    rating: 4.6,
+                    reviews: 2103,
+                    stars: 4,
+                    mainPhoto: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800&h=600&fit=crop",
+                    photos: [
+                        "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=400&h=300&fit=crop",
+                        "https://images.unsplash.com/photo-1584132967334-10e028bd69f7?w=400&h=300&fit=crop",
+                        "https://images.unsplash.com/photo-1587985064135-0366536eab42?w=400&h=300&fit=crop"
+                    ],
+                    amenities: [
+                        { icon: "📶", name: "Free WiFi" },
+                        { icon: "💻", name: "Co-working Space" },
+                        { icon: "☕", name: "24hr Food" },
+                        { icon: "🌱", name: "Plant-based Menu" },
+                        { icon: "🍹", name: "Rooftop Lounge" },
+                        { icon: "📱", name: "Smart Rooms" }
+                    ],
+                    cancellation: "Free cancellation until check-in day",
+                    whyChosen: "Top choice for business: integrated co-working spaces, plant-based menu, walking distance to everything, and maximum flexibility.",
+                    rooms: [
+                        { 
+                            name: "citizenM Room", 
+                            price: 312, 
+                            details: "King bed • 140 sq ft • Smart controls • Free WiFi • Streaming",
+                            refundable: true,
+                            cancellation: "Free cancellation until check-in"
+                        },
+                        { 
+                            name: "XL citizenM Room", 
+                            price: 389, 
+                            details: "King bed • 200 sq ft • Smart controls • City view • Free WiFi",
+                            refundable: true,
+                            cancellation: "Free cancellation until check-in"
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // User profile
+        const userProfile = {
+            name: "Alex Thompson",
+            email: "alex.thompson@company.com",
+            phone: "+1 (555) 123-4567",
+            savedCards: [
+                { id: 1, last4: "4242", brand: "Visa", expiry: "12/26", type: "Credit" },
+                { id: 2, last4: "8888", brand: "Mastercard", expiry: "03/27", type: "Debit" }
+            ],
+            travelHistory: {
+                totalTrips: 5,
+                patterns: {
+                    flexibleCancellation: 5,
+                    veganPreference: 4,
+                    downtownLocation: 5,
+                    businessPurpose: 5
+                }
+            }
+        };
+
+        // Storage helper functions
+        const saveTrip = (trip) => {
+            const trips = JSON.parse(localStorage.getItem('voyTrips') || '[]');
+            trips.push(trip);
+            localStorage.setItem('voyTrips', JSON.stringify(trips));
+        };
+
+        const getTrips = () => {
+            return JSON.parse(localStorage.getItem('voyTrips') || '[]');
+        };
+
+        function MyTripsPage({ onNavigateBack, onNewBooking }) {
+            const [activeTab, setActiveTab] = useState('upcoming');
+            const [trips, setTrips] = useState([]);
+
+            useEffect(() => {
+                setTrips(getTrips());
+            }, []);
+
+            const upcomingTrips = trips.filter(t => new Date(t.checkIn) >= new Date());
+            const pastTrips = trips.filter(t => new Date(t.checkIn) < new Date());
+
+            const displayTrips = activeTab === 'upcoming' ? upcomingTrips : pastTrips;
+
+            return (
+                <>
+                    <div className="trips-container">
+                        <div className="trips-header">
+                            <h1>My Trips</h1>
+                            <p>{trips.length} {trips.length === 1 ? 'booking' : 'bookings'}</p>
+                        </div>
+
+                        <div className="trips-tabs">
+                            <button 
+                                className={`trip-tab ${activeTab === 'upcoming' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('upcoming')}
+                            >
+                                Upcoming ({upcomingTrips.length})
+                            </button>
+                            <button 
+                                className={`trip-tab ${activeTab === 'past' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('past')}
+                            >
+                                Past ({pastTrips.length})
+                            </button>
+                        </div>
+
+                        {displayTrips.length === 0 ? (
+                            <div className="empty-state">
+                                <div className="empty-state-icon">
+                                    {activeTab === 'upcoming' ? '✈️' : '🏆'}
+                                </div>
+                                <div className="empty-state-title">
+                                    {activeTab === 'upcoming' ? 'No upcoming trips' : 'No past trips'}
+                                </div>
+                                <div className="empty-state-text">
+                                    {activeTab === 'upcoming' 
+                                        ? 'Book your next adventure with our AI travel agent'
+                                        : 'Your travel history will appear here'}
+                                </div>
+                                {activeTab === 'upcoming' && (
+                                    <button className="empty-state-btn" onClick={onNewBooking}>
+                                        Book a Trip
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            displayTrips.map((trip, index) => (
+                                <div key={index} className="trip-card">
+                                    <div className="trip-card-header">
+                                        <img src={trip.hotelPhoto} alt={trip.hotelName} className="trip-card-image" />
+                                        <div className={`trip-status-badge ${activeTab === 'upcoming' ? 'upcoming' : 'past'}`}>
+                                            {activeTab === 'upcoming' ? '✓ Confirmed' : '✓ Completed'}
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="trip-card-content">
+                                        <div className="trip-hotel-name">{trip.hotelName}</div>
+                                        <div className="trip-location">{trip.location}</div>
+
+                                        <div className="trip-details-grid">
+                                            <div className="trip-detail-item">
+                                                <div className="trip-detail-label">Check-in</div>
+                                                <div className="trip-detail-value">{trip.checkIn}</div>
+                                            </div>
+                                            <div className="trip-detail-item">
+                                                <div className="trip-detail-label">Check-out</div>
+                                                <div className="trip-detail-value">{trip.checkOut}</div>
+                                            </div>
+                                            <div className="trip-detail-item">
+                                                <div className="trip-detail-label">Room</div>
+                                                <div className="trip-detail-value">{trip.roomName}</div>
+                                            </div>
+                                            <div className="trip-detail-item">
+                                                <div className="trip-detail-label">Guests</div>
+                                                <div className="trip-detail-value">{trip.guests} guest{trip.guests > 1 ? 's' : ''}</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="trip-divider"></div>
+
+                                        <div className="trip-confirmation">
+                                            <div className="trip-confirmation-left">
+                                                <div className="trip-confirmation-number">Confirmation</div>
+                                                <div className="trip-confirmation-code">{trip.confirmationNumber}</div>
+                                            </div>
+                                            <div style={{fontSize: '20px', fontWeight: '700', color: '#020B20'}}>
+                                                ${trip.totalPrice}
+                                            </div>
+                                        </div>
+
+                                        <div className="trip-actions">
+                                            <button className="trip-action-btn">
+                                                📧 Email Details
+                                            </button>
+                                            <button className="trip-action-btn">
+                                                📅 Add to Calendar
+                                            </button>
+                                            {activeTab === 'upcoming' && (
+                                                <button className="trip-action-btn">
+                                                    🗺️ View on Map
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </>
+            );
+        }
+
+        function HotelCard({ hotel, index, onExpand, isExpanded, onSelectRoom, selectedRoom, onBook }) {
+            const hasFlexible = hotel.rooms.some(r => r.refundable);
+            const hasVegan = hotel.amenities.some(a => a.name.toLowerCase().includes('vegan') || a.name.toLowerCase().includes('plant'));
+            
+            return (
+                <div className="hotel-card" onClick={() => onExpand(index)}>
+                    <div className="hotel-card-image-container">
+                        <img src={hotel.mainPhoto} alt={hotel.name} className="hotel-card-image" />
+                        <div className="hotel-badge">
+                            {index === 0 ? "Best Match" : index === 1 ? "Great Value" : "Top Rated"}
+                        </div>
+                        {hotel.originalPrice && (
+                            <div className="hotel-savings-badge">
+                                Save ${hotel.originalPrice - hotel.price}
+                            </div>
+                        )}
+                    </div>
+                    
+                    <div className="hotel-card-content">
+                        <div className="hotel-header">
+                            <div style={{flex: 1}}>
+                                <div className="hotel-name">{hotel.name}</div>
+                                <div className="hotel-location">
+                                    {hotel.location}
+                                    {hotel.distanceFromPOI && (
+                                        <span style={{display: 'block', marginTop: '4px', color: '#1a73e8', fontWeight: '600'}}>
+                                            📍 {hotel.distanceFromPOI} from your point of interest
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="hotel-rating">
+                                <span className="star-icon">★</span>
+                                <span>{hotel.rating}</span>
+                            </div>
+                        </div>
+                        
+                        <div className="hotel-features">
+                            {hasFlexible && <span className="feature-tag highlight">✓ Flexible</span>}
+                            {hasVegan && <span className="feature-tag highlight">🌱 Vegan</span>}
+                            {hotel.amenities.slice(0, 2).map((amenity, i) => (
+                                <span key={i} className="feature-tag">
+                                    {amenity.icon} {amenity.name}
+                                </span>
+                            ))}
+                        </div>
+                        
+                        <div className="hotel-divider"></div>
+                        
+                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                            <div className="hotel-price">
+                                ${hotel.price} <span className="per-night">/night</span>
+                                {hotel.originalPrice && (
+                                    <span className="original-price">${hotel.originalPrice}</span>
+                                )}
+                            </div>
+                        </div>
+                        
+                        {!isExpanded && (
+                            <div className="why-chosen">
+                                <strong>Why we picked this:</strong>
+                                {hotel.whyChosen}
+                            </div>
+                        )}
+                    </div>
+                    
+                    {!isExpanded && (
+                        <div className="expand-indicator">Tap to see full details & room options →</div>
+                    )}
+                    
+                    {isExpanded && (
+                        <div className="hotel-expanded" onClick={(e) => e.stopPropagation()}>
+                            <div className="hotel-gallery">
+                                {hotel.photos.map((photo, i) => (
+                                    <img key={i} src={photo} alt={`View ${i + 1}`} className="gallery-image" />
+                                ))}
+                            </div>
+                            
+                            <div className="amenities-section">
+                                <div className="section-title">What this place offers</div>
+                                <div className="amenities-grid">
+                                    {hotel.amenities.map((amenity, i) => (
+                                        <div key={i} className="amenity-item">
+                                            <span className="amenity-icon">{amenity.icon}</span>
+                                            <span>{amenity.name}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            
+                            <div className="hotel-divider"></div>
+                            
+                            <div className="why-chosen">
+                                <strong>Why we recommend this hotel:</strong>
+                                {hotel.whyChosen}
+                            </div>
+                            
+                            <div className="room-options">
+                                <div className="section-title">Choose your room</div>
+                                {hotel.rooms.map((room, i) => (
+                                    <div 
+                                        key={i} 
+                                        className={`room-option ${selectedRoom?.name === room.name ? 'selected' : ''}`}
+                                        onClick={() => onSelectRoom(hotel, room)}
+                                    >
+                                        <div className="room-header">
+                                            <span className="room-name">{room.name}</span>
+                                            <span className="room-price">${room.price}</span>
+                                        </div>
+                                        <div className="room-details">{room.details}</div>
+                                        {room.refundable ? (
+                                            <span className="room-refund-badge">✓ {room.cancellation}</span>
+                                        ) : (
+                                            <span className="room-nonrefund-badge">⚠️ {room.cancellation}</span>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            {selectedRoom && (
+                                <div className="quick-actions">
+                                    <button 
+                                        className="primary"
+                                        onClick={() => onBook(hotel, selectedRoom)}
+                                    >
+                                        Continue with {selectedRoom.name}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function App() {
+            const [currentView, setCurrentView] = useState('chat'); // 'chat' or 'trips'
+            const [messages, setMessages] = useState([
+                {
+                    type: 'agent',
+                    text: `Hi ${userProfile.name.split(' ')[0]}! I'm ready to help you book your next business trip. Where are you headed and when?`,
+                    timestamp: new Date(),
+                    data: {
+                        showInsight: true,
+                        insight: `Based on your last ${userProfile.travelHistory.totalTrips} trips, I noticed you always prefer flexible cancellation and vegan-friendly options. I'll prioritize these for you!`
+                    }
+                }
+            ]);
+            const [inputValue, setInputValue] = useState('');
+            const [isTyping, setIsTyping] = useState(false);
+            const [bookingData, setBookingData] = useState({ guests: 1, specialRequests: [] });
+            const [currentStep, setCurrentStep] = useState('destination');
+            const [expandedHotel, setExpandedHotel] = useState(null);
+            const [selectedRoom, setSelectedRoom] = useState(null);
+            const [selectedPayment, setSelectedPayment] = useState(userProfile.savedCards[0]);
+            const [latestConfirmation, setLatestConfirmation] = useState(null);
+            const chatContainerRef = useRef(null);
+
+            useEffect(() => {
+                if (chatContainerRef.current) {
+                    // Check if we should scroll to the message with hotels
+                    const lastMessage = messages[messages.length - 1];
+                    if (lastMessage?.data?.scrollToFirst && lastMessage?.data?.hotels) {
+                        // Wait for DOM to update, then scroll to the message bubble (not the hotel cards)
+                        setTimeout(() => {
+                            const allMessages = chatContainerRef.current.querySelectorAll('.message');
+                            const lastMessageElement = allMessages[allMessages.length - 1];
+                            if (lastMessageElement) {
+                                lastMessageElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                        }, 100);
+                    } else {
+                        // Normal scroll to bottom for other messages
+                        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+                    }
+                }
+            }, [messages, isTyping]);
+
+            const addMessage = (type, text, data = null) => {
+                setMessages(prev => [...prev, { 
+                    type, 
+                    text, 
+                    data,
+                    timestamp: new Date() 
+                }]);
+            };
+
+            const simulateTyping = (callback, delay = 1000) => {
+                setIsTyping(true);
+                setTimeout(() => {
+                    setIsTyping(false);
+                    callback();
+                }, delay);
+            };
+
+            const handleExpandHotel = (index) => {
+                setExpandedHotel(expandedHotel === index ? null : index);
+                setSelectedRoom(null);
+            };
+
+            const handleSelectRoom = (hotel, room) => {
+                setSelectedRoom(room);
+                setBookingData(prev => ({ 
+                    ...prev, 
+                    hotel,
+                    room 
+                }));
+            };
+
+            const handleBookRoom = (hotel, room) => {
+                addMessage('user', `I'll take the ${room.name} at ${hotel.name}`);
+                
+                setBookingData(prev => ({ 
+                    ...prev, 
+                    hotel,
+                    room 
+                }));
+
+                simulateTyping(() => {
+                    addMessage('agent', `Perfect choice! Let me prepare your booking summary.`);
+                    setTimeout(() => {
+                        const totalPrice = room.price * (bookingData.nights || 3);
+                        addMessage('agent', 'Here\'s everything for your review. Would you like to change anything?', {
+                            summary: {
+                                hotel: hotel.name,
+                                room: room.name,
+                                location: hotel.location,
+                                checkIn: bookingData.checkIn,
+                                checkOut: bookingData.checkOut,
+                                nights: bookingData.nights,
+                                guests: bookingData.guests,
+                                pricePerNight: room.price,
+                                totalPrice: totalPrice,
+                                cancellation: room.cancellation
+                            }
+                        });
+                        setCurrentStep('review-changes');
+                    }, 1000);
+                }, 1200);
+            };
+
+            const handleSpecialRequest = (request) => {
+                setBookingData(prev => {
+                    const requests = prev.specialRequests || [];
+                    const exists = requests.includes(request);
+                    return {
+                        ...prev,
+                        specialRequests: exists 
+                            ? requests.filter(r => r !== request)
+                            : [...requests, request]
+                    };
+                });
+            };
+
+            const processUserAction = (text) => {
+                const lowerText = text.toLowerCase();
+
+                if (lowerText.includes('back') || lowerText.includes('cancel') || lowerText.includes('start over')) {
+                    simulateTyping(() => {
+                        addMessage('agent', 'No problem! Let\'s start fresh. Where would you like to go?');
+                        setCurrentStep('destination');
+                        setBookingData({ guests: 1, specialRequests: [] });
+                        setExpandedHotel(null);
+                        setSelectedRoom(null);
+                    });
+                    return;
+                }
+
+                if (currentStep === 'destination') {
+                    // Accept any city input - be flexible
+                    const destinations = ['new york', 'san francisco', 'chicago', 'boston', 'seattle', 'los angeles', 'la', 'miami', 'austin', 'portland', 'denver'];
+                    let detectedDest = destinations.find(d => lowerText.includes(d));
+                    
+                    // Map variations to available data
+                    let formatted = 'New York'; // Default fallback
+                    if (detectedDest) {
+                        if (detectedDest === 'new york') formatted = 'New York';
+                        else if (detectedDest === 'san francisco') formatted = 'San Francisco';
+                        else formatted = 'New York'; // Use NY data for other cities
+                    } else {
+                        // Even if we don't recognize the city, be helpful
+                        formatted = 'New York';
+                    }
+                    
+                    setBookingData(prev => ({ 
+                        ...prev, 
+                        destination: formatted,
+                        userDestination: text, // Store what user actually said
+                        checkIn: 'Feb 15, 2026',
+                        checkOut: 'Feb 18, 2026',
+                        nights: 3
+                    }));
+
+                    simulateTyping(() => {
+                        addMessage('agent', `Great! Is there any specific location or point of interest you'd like to be close to? (e.g., conference center, specific neighborhood, airport)`);
+                        setCurrentStep('point-of-interest');
+                    }, 800);
+                    
+                } else if (currentStep === 'point-of-interest') {
+                    // Store the point of interest
+                    setBookingData(prev => ({ 
+                        ...prev, 
+                        pointOfInterest: text
+                    }));
+
+                    simulateTyping(() => {
+                        const hotels = mockHotels[bookingData.destination] || mockHotels["New York"];
+                        const destination = bookingData.userDestination || bookingData.destination;
+                        
+                        // Add distance from point of interest to each hotel
+                        const hotelsWithDistance = hotels.map((hotel, index) => ({
+                            ...hotel,
+                            distanceFromPOI: index === 0 ? '0.3 mi' : index === 1 ? '0.5 mi' : '0.7 mi'
+                        }));
+                        
+                        addMessage('agent', `Perfect! I found 3 hotels in ${destination} that match your preferences. I made sure they're close to ${text}.`, { 
+                            hotels: hotelsWithDistance,
+                            userPreferences: userProfile.travelHistory.patterns,
+                            scrollToFirst: true
+                        });
+                        setCurrentStep('hotel-selection');
+                    }, 1500);
+                    
+                } else if (currentStep === 'hotel-selection') {
+                    if (lowerText.includes('none') || lowerText.includes('different') || lowerText.includes('show more')) {
+                        simulateTyping(() => {
+                            addMessage('agent', 'I understand! Would you like me to:\n\n1. Show different hotels in the same area\n2. Adjust your preferences (budget, location, amenities)\n3. Try a different destination', {
+                                showOptions: true
+                            });
+                        });
+                    }
+                } else if (currentStep === 'review-changes') {
+                    if (lowerText.includes('no') || lowerText.includes('looks good') || lowerText.includes('perfect')) {
+                        simulateTyping(() => {
+                            addMessage('agent', 'Excellent! Any special requests for your stay?', {
+                                showSpecialRequests: true
+                            });
+                            setCurrentStep('special-requests');
+                        }, 800);
+                    }
+                } else if (currentStep === 'special-requests') {
+                    if (lowerText.includes('no') || lowerText.includes('skip') || lowerText.includes('continue')) {
+                        simulateTyping(() => {
+                            addMessage('agent', 'Great! Now let\'s confirm your payment method.', {
+                                paymentSelection: true
+                            });
+                            setCurrentStep('payment-selection');
+                        }, 800);
+                    }
+                } else if (currentStep === 'payment-selection') {
+                    if (lowerText.includes('confirm') || lowerText.includes('book') || lowerText.includes('complete')) {
+                        simulateTyping(() => {
+                            const confirmationNumber = 'VY' + Math.random().toString(36).substr(2, 8).toUpperCase();
+                            const confirmation = {
+                                number: confirmationNumber,
+                                status: 'CONFIRMED',
+                                hotelName: bookingData.hotel.name,
+                                hotelPhoto: bookingData.hotel.mainPhoto,
+                                location: bookingData.hotel.location,
+                                roomName: bookingData.room.name,
+                                checkIn: bookingData.checkIn,
+                                checkOut: bookingData.checkOut,
+                                guests: bookingData.guests,
+                                totalPrice: bookingData.room.price * bookingData.nights,
+                                payment: selectedPayment,
+                                specialRequests: bookingData.specialRequests,
+                                confirmationNumber: confirmationNumber
+                            };
+                            
+                            // Save to localStorage
+                            saveTrip(confirmation);
+                            setLatestConfirmation(confirmationNumber);
+                            
+                            addMessage('agent', '🎉 Booking confirmed! Your reservation is complete.', {
+                                confirmation: confirmation
+                            });
+                            setCurrentStep('complete');
+                        }, 1500);
+                    }
+                }
+            };
+
+            const handleSendMessage = () => {
+                if (!inputValue.trim()) return;
+                
+                addMessage('user', inputValue);
+                const text = inputValue;
+                setInputValue('');
+                
+                processUserAction(text);
+            };
+
+            const handleKeyPress = (e) => {
+                if (e.key === 'Enter') {
+                    handleSendMessage();
+                }
+            };
+
+            const renderQuickActions = (step, data) => {
+                if (step === 'review-changes' && data?.summary) {
+                    return (
+                        <div className="quick-actions">
+                            <button 
+                                onClick={() => {
+                                    addMessage('user', 'No, looks perfect!');
+                                    processUserAction('no looks good');
+                                }}
+                                className="primary"
+                            >
+                                ✓ Looks Perfect
+                            </button>
+                        </div>
+                    );
+                } else if (step === 'special-requests' && data?.showSpecialRequests) {
+                    return (
+                        <div className="quick-actions">
+                            <button 
+                                onClick={() => {
+                                    addMessage('user', 'No special requests');
+                                    processUserAction('no skip');
+                                }}
+                                className="primary"
+                            >
+                                ✓ Continue
+                            </button>
+                        </div>
+                    );
+                } else if (step === 'payment-selection' && data?.paymentSelection) {
+                    return (
+                        <div className="quick-actions">
+                            <button 
+                                onClick={() => {
+                                    addMessage('user', 'Confirm and complete booking');
+                                    processUserAction('confirm book');
+                                }}
+                                className="primary"
+                            >
+                                ✓ Confirm & Pay ${bookingData.room?.price * bookingData.nights}
+                            </button>
+                        </div>
+                    );
+                }
+                return null;
+            };
+
+            return (
+                <div className="app-container">
+                    <div className="header">
+                        <div className="logo-container" onClick={() => setCurrentView('chat')}>
+                            <svg className="logo" width="60" height="32" viewBox="0 0 60 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M23.9865 11.9446C24.2083 8.80314 26.8234 6.32731 30.0193 6.32731C33.2151 6.32731 35.8303 8.80666 36.052 11.9446H40.3847C40.156 6.41184 35.605 1.99902 30.0193 1.99902C24.4335 1.99902 19.8826 6.41536 19.6538 11.9446H23.9865Z" fill="#020B20"/>
+                                <path d="M36.0415 12.9062C35.774 16.0019 33.18 18.432 30.0158 18.432C26.8516 18.432 24.2576 16.0019 23.9901 12.9062H19.6538C19.9283 18.3932 24.4617 22.7602 30.0158 22.7602C35.5698 22.7602 40.1032 18.3967 40.3777 12.9062H36.0415Z" fill="#020B20"/>
+                                <path d="M20.6598 2.18848L16.0702 11.9439C15.4331 11.9439 14.7151 11.7044 14.2681 11.3592C13.5958 10.838 13.2966 10.3203 13.184 9.8836C13.0432 9.34125 13.2016 8.89046 13.2474 8.77424L13.2579 8.74606V8.74254L16.13 2.18848H20.6598Z" fill="#020B20"/>
+                                <path d="M10.3507 15.5889L4.5291 2.18848H-0.000732422L9.29827 21.8929C9.47778 22.2909 9.88606 22.5691 10.3507 22.5691C10.8293 22.5691 11.2411 22.2768 11.4136 21.8577L15.6267 12.9053C12.0823 12.9053 10.3507 15.5889 10.3507 15.5889Z" fill="#020B20"/>
+                                <path d="M43.8689 2.19336L48.1278 11.9452H43.9499L39.3391 2.19336H43.8689Z" fill="#020B20"/>
+                                <path d="M60.0001 2.19336L55.414 11.9452H51.2432L55.4703 2.19336H60.0001Z" fill="#020B20"/>
+                                <path d="M53.5945 15.8857L54.9672 12.9062H50.8315L49.6876 15.5934L48.5367 12.9062H44.3905L47.7483 20.1576L47.157 21.5523L46.4319 23.2286C45.4394 25.2185 44.2145 26.3842 42.2365 26.3842C41.9127 26.3842 40.5541 26.3877 39.3081 26.3877V30.0327C40.5154 30.0257 42.0746 30.0327 43.1657 30.0327C46.5622 30.0327 48.2622 27.6344 49.9199 23.8731L50.9723 21.5875L53.6051 15.8892L53.5945 15.8857Z" fill="#020B20"/>
+                            </svg>
+                        </div>
+                        <div className="header-actions">
+                            <button 
+                                className={`header-btn ${currentView === 'chat' ? 'active' : ''}`}
+                                onClick={() => setCurrentView('chat')}
+                            >
+                                💬 Chat
+                            </button>
+                            <button 
+                                className={`header-btn ${currentView === 'trips' ? 'active' : ''}`}
+                                onClick={() => setCurrentView('trips')}
+                            >
+                                ✈️ My Trips
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {currentView === 'trips' ? (
+                        <MyTripsPage 
+                            onNavigateBack={() => setCurrentView('chat')}
+                            onNewBooking={() => setCurrentView('chat')}
+                        />
+                    ) : (
+                        <>
+                            <div className="chat-container" ref={chatContainerRef}>
+                                {messages.map((message, index) => (
+                                    <div key={index} className={`message ${message.type}`}>
+                                        <div className="message-bubble">
+                                            {message.text}
+                                            
+                                            {message.data?.showInsight && message.data?.insight && (
+                                                <div className="insight-badge">
+                                                    <strong>💡 Smart Pick:</strong> {message.data.insight}
+                                                </div>
+                                            )}
+                                            
+                                            {message.data?.hotels && (
+                                                <div>
+                                                    {message.data.hotels.map((hotel, idx) => (
+                                                        <HotelCard
+                                                            key={idx}
+                                                            hotel={hotel}
+                                                            index={idx}
+                                                            onExpand={handleExpandHotel}
+                                                            isExpanded={expandedHotel === idx}
+                                                            onSelectRoom={handleSelectRoom}
+                                                            selectedRoom={selectedRoom}
+                                                            onBook={handleBookRoom}
+                                                        />
+                                                    ))}
+                                                </div>
+                                            )}
+                                            
+                                            {message.data?.summary && (
+                                                <div className="booking-summary">
+                                                    <h4>📋 Booking Summary</h4>
+                                                    <div className="summary-item">
+                                                        <span className="label">Hotel:</span>
+                                                        <span className="value">{message.data.summary.hotel}</span>
+                                                    </div>
+                                                    <div className="summary-item">
+                                                        <span className="label">Room:</span>
+                                                        <span className="value">{message.data.summary.room}</span>
+                                                    </div>
+                                                    <div className="summary-item">
+                                                        <span className="label">Check-in:</span>
+                                                        <span className="value">{message.data.summary.checkIn}</span>
+                                                    </div>
+                                                    <div className="summary-item">
+                                                        <span className="label">Check-out:</span>
+                                                        <span className="value">{message.data.summary.checkOut}</span>
+                                                    </div>
+                                                    <div className="summary-item">
+                                                        <span className="label">Total Price:</span>
+                                                        <span className="value">${message.data.summary.totalPrice}</span>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            
+                                            {message.data?.showSpecialRequests && (
+                                                <div className="special-requests">
+                                                    <h4>✨ Special Requests (Optional)</h4>
+                                                    <div className="request-options">
+                                                        {['Early check-in', 'Late check-out', 'High floor room'].map((req, i) => (
+                                                            <div key={i} className="request-option">
+                                                                <input 
+                                                                    type="checkbox" 
+                                                                    id={`req-${i}`}
+                                                                    checked={bookingData.specialRequests?.includes(req)}
+                                                                    onChange={() => handleSpecialRequest(req)}
+                                                                />
+                                                                <label htmlFor={`req-${i}`}>{req}</label>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            
+                                            {message.data?.paymentSelection && (
+                                                <div className="payment-info">
+                                                    <h4>💳 Select Payment Method</h4>
+                                                    <div className="payment-methods">
+                                                        {userProfile.savedCards.map((card) => (
+                                                            <div 
+                                                                key={card.id}
+                                                                className={`payment-method ${selectedPayment.id === card.id ? 'selected' : ''}`}
+                                                                onClick={() => setSelectedPayment(card)}
+                                                            >
+                                                                <div className="payment-method-left">
+                                                                    <div className="card-icon">{card.brand.toUpperCase().slice(0, 4)}</div>
+                                                                    <div className="payment-details">
+                                                                        <div className="payment-number">•••• {card.last4}</div>
+                                                                        <div className="payment-type">{card.type} • Expires {card.expiry}</div>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="radio-check">
+                                                                    <div className="radio-check-inner"></div>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            
+                                            {message.data?.confirmation && (
+                                                <div className="booking-summary">
+                                                    <div className="success-badge">
+                                                        ✓ Booking Confirmed
+                                                    </div>
+                                                    <div className="summary-item">
+                                                        <span className="label">Confirmation:</span>
+                                                        <span className="value"><strong>{message.data.confirmation.number}</strong></span>
+                                                    </div>
+                                                    <div className="summary-item">
+                                                        <span className="label">Hotel:</span>
+                                                        <span className="value">{message.data.confirmation.hotelName}</span>
+                                                    </div>
+                                                    <div className="summary-item">
+                                                        <span className="label">Total Paid:</span>
+                                                        <span className="value">${message.data.confirmation.totalPrice}</span>
+                                                    </div>
+                                                    <div className="confirmation-details">
+                                                        ✉️ Confirmation email sent to {userProfile.email}<br/>
+                                                        📱 You can manage this booking in My Trips
+                                                    </div>
+                                                    <button 
+                                                        className="view-trip-link"
+                                                        onClick={() => setCurrentView('trips')}
+                                                    >
+                                                        ✈️ View in My Trips
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                        
+                                        {renderQuickActions(currentStep, message.data)}
+                                    </div>
+                                ))}
+                                
+                                {isTyping && (
+                                    <div className="message agent">
+                                        <div className="message-bubble">
+                                            <div className="typing-indicator">
+                                                <span></span>
+                                                <span></span>
+                                                <span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            
+                            <div className="input-container">
+                                <div className="input-wrapper">
+                                    <input
+                                        type="text"
+                                        placeholder="Type your message..."
+                                        value={inputValue}
+                                        onChange={(e) => setInputValue(e.target.value)}
+                                        onKeyPress={handleKeyPress}
+                                        disabled={isTyping}
+                                    />
+                                    <button 
+                                        onClick={handleSendMessage}
+                                        disabled={!inputValue.trim() || isTyping}
+                                    >
+                                        Send
+                                    </button>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
